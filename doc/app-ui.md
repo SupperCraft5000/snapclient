@@ -16,9 +16,11 @@ The screens in the pictures show the real page with sample data.
 
 1. Flash the firmware and connect the board to your Wi-Fi.
 2. Open `http://snapclient.local/` or the board's IP address on a phone or PC.
-3. **Network:** give the board a name (after a restart the router lists it by this name, too) and, if it isn't found by itself, enter the Snapserver.
+3. **Network:** give the board a name and, if it isn't found by itself, enter the Snapserver.
 4. **System:** set a password.
 5. **Home:** play music for an hour and look at the dropouts.
+
+The router lists the board by chip and MAC address, for example `esp32s3-83a1b2`.
 
 ## Home: signal, dropouts and buffer
 

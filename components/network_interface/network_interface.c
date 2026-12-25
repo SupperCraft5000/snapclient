@@ -32,7 +32,6 @@
 #endif
 
 #include "network_interface_priv.h"
-#include "settings_manager.h"
 #include "wifi_interface.h"
 
 static const char *TAG = "NET_IF";
@@ -254,27 +253,18 @@ bool network_if_get_ip(esp_netif_ip_info_t *ip) {
   return false;
 }
 
-#define DHCP_NAME_MAX 32  // esp_netif takes no more
-
-/* The name for DHCP, so that the router lists each board by its own name.
- * Boards that have no name yet send chip and MAC address, e.g. esp32s3-83a1b2. */
+/* The name for DHCP: chip and end of the MAC address, e.g. esp32s3-83a1b2, so
+ * that the router can tell the boards apart (default: all are "espressif") */
 void network_set_dhcp_name(esp_netif_t *netif) {
-  char name[64];
+  char name[24];
   uint8_t mac[ETH_ADDR_LEN];
 
-  if (netif == NULL || settings_get_hostname(name, sizeof(name)) != ESP_OK) {
+  if (netif == NULL || network_get_unified_mac_internal(mac) != ESP_OK) {
     return;
   }
-  if (strcmp(name, CONFIG_SNAPCLIENT_NAME) == 0 &&
-      network_get_unified_mac_internal(mac) == ESP_OK) {
-    snprintf(name, sizeof(name), CONFIG_IDF_TARGET "-%02x%02x%02x", mac[3],
-             mac[4], mac[5]);
-  }
-  name[DHCP_NAME_MAX] = 0;
-  for (size_t n = strlen(name); n > 0 && name[n - 1] == '-'; n--) {
-    name[n - 1] = 0;  // cut in front of a hyphen
-  }
-  if (name[0] != 0 && esp_netif_set_hostname(netif, name) != ESP_OK) {
+  snprintf(name, sizeof(name), CONFIG_IDF_TARGET "-%02x%02x%02x", mac[3], mac[4],
+           mac[5]);
+  if (esp_netif_set_hostname(netif, name) != ESP_OK) {
     ESP_LOGW(TAG, "DHCP name not set");
   }
 }

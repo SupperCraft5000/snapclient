@@ -14,9 +14,11 @@ Die Bilder zeigen die echte Oberfläche mit Beispieldaten.
 
 1. Firmware aufspielen und das Board mit dem WLAN verbinden.
 2. Im Browser `http://snapclient.local/` oder die IP-Adresse des Boards öffnen.
-3. **Netzwerk:** Namen vergeben (unter dem führt nach einem Neustart auch der Router das Board) und den Snapserver eintragen, falls er nicht von selbst gefunden wird.
+3. **Netzwerk:** Namen vergeben und den Snapserver eintragen, falls er nicht von selbst gefunden wird.
 4. **System:** Passwort einrichten.
 5. **Start:** eine Stunde Musik spielen und nach Aussetzern sehen.
+
+In der Liste des Routers heißt das Board nach Chip und MAC-Adresse, zum Beispiel `esp32s3-83a1b2`.
 
 ## Start: Signal, Aussetzer und Puffer
 
