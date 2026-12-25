@@ -21,11 +21,12 @@ Die Bilder zeigen die echte Oberfläche mit Beispieldaten.
 
 | Boards | Neue Oberfläche |
 |---|---|
-| alle ohne TAS5805M | an |
-| Louder und Audio Brick (TAS5805M) | nein, sie behalten die bisherigen Seiten: Einstellungen für Verstärker und Equalizer fehlen noch |
+| alle | an |
+| Louder und Audio Brick (TAS5805M) | an, dazu die Ansicht [Endstufe](#endstufe-louder-audio-brick) |
 
 Auf echter Hardware lief sie bisher nur auf dem Amped-ESP32-S3-Plus, für die anderen Boards ist nur
-geprüft, dass sie sich bauen lässt. Mit `CONFIG_SNAPCLIENT_APP_UI=n` kommen die bisherigen Seiten zurück.
+geprüft, dass sie sich bauen lässt. Die Ansicht „Endstufe“ ist nur mit Beispieldaten ausprobiert, nicht
+mit einem echten Verstärker. Mit `CONFIG_SNAPCLIENT_APP_UI=n` kommen die bisherigen Seiten zurück.
 
 ## Welche Datei?
 
@@ -58,6 +59,21 @@ Die Prozente beziehen sich auf den Puffer, der am Server eingestellt ist (`buffe
 
 Neutral, Bass und Höhen, Bassanhebung oder Bi-Amp. Änderungen sind sofort hörbar. Die Kurve ist
 vereinfacht, keine Messung.
+
+## Endstufe (Louder, Audio Brick)
+
+Diese Ansicht gibt es nur bei Boards mit TAS5805M oder TAS5825M. Am besten bei laufender Musik einstellen,
+in Pausen übernimmt der Chip manche Werte nicht.
+
+- **Status:** Zustand und Störungen, zum Beispiel Überhitzung.
+- **Ausgang:** Verstärkung von 0 bis −15,5 dB und die Kanäle (Stereo, vertauscht, Mono, nur links, nur rechts).
+- **Kanalpegel:** −24 bis +24 dB für jeden Kanal.
+- **Equalizer:** 15 Bänder von 20 Hz bis 16 kHz, für beide Kanäle gleich oder getrennt. Die *Frequenzweiche*
+  gibt stattdessen jedem Kanal einen Tiefpass oder Hochpass, etwa für Subwoofer und Satellit.
+- **Für Fachleute:** Lautsprecheranschluss (BTL oder PBTL) und Schaltfrequenzen. Der Anschluss muss zur
+  Verdrahtung passen, sonst kann der Verstärker Schaden nehmen.
+
+Die Ansicht „Klang“ arbeitet vor der Endstufe. Ändern beide den Bass, addiert sich das.
 
 ## Passwort, Update und Überwachung
 

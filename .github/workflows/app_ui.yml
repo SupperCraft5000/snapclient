@@ -1,6 +1,6 @@
 name: app_ui
 
-# Firmware with the App UI for each board that can have it, and the same with the
+# Firmware with the App UI for each board, and the same with the
 # old pages for the size comparison.
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
       - id: list
         run: |
           python3 test/buildall/envs.py | grep -v -- '-debug ' | while read -r name target defaults; do
-            grep -qs '^CONFIG_DAC_TAS5805M=y' ${defaults//;/ } || echo "$name $target $defaults"
+            echo "$name $target $defaults"
           done | tee boards.txt
           echo "list=$(jq -Rnc '[inputs|split(" ")|{name:.[0],target:.[1],defaults:.[2]}]' boards.txt)" >> $GITHUB_OUTPUT
 

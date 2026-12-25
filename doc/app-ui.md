@@ -24,12 +24,13 @@ The screens in the pictures show the real page with sample data.
 
 | Boards | App UI |
 |--------|--------|
-| all without the TAS5805M DAC | on |
-| Louder and Audio Brick (TAS5805M) | not available, they keep the settings pages: it has no amplifier settings and EQ yet |
+| all | on |
+| Louder and Audio Brick (TAS5805M) | on, with the additional view [Amp](#amplifier-louder-audio-brick) |
 | builds with `CONFIG_HTTP_AUTH_ENABLE` | not available, it has its own password |
 
 `CONFIG_SNAPCLIENT_APP_UI=n` brings the settings pages back. So far the App UI has run on hardware only on
-the Amped-ESP32-S3-Plus; for the other boards it is only known to build.
+the Amped-ESP32-S3-Plus; for the other boards it is only known to build. The Amp view has been tried with
+sample data only, not with a real amplifier.
 
 Some parts depend on the board: Sound needs the DSP, Stereo needs `CONFIG_SNAPCLIENT_STEREO_PAIR`,
 transmit power needs `CONFIG_SNAPCLIENT_WIFI_TX_POWER_CONTROL`, and SNMP is only built in by default on
@@ -61,6 +62,22 @@ dropped out. It is kept in RAM and starts empty after a restart.
 
 The DSP modes neutral, bass and treble, bass boost and bi-amp (see [configuration.md](configuration.md)).
 Changes are audible right away. The curve is simplified, it is not a measurement.
+
+## Amplifier (Louder, Audio Brick)
+
+The view Amp is there on boards with a TAS5805M or TAS5825M. Adjust it while music plays: without a
+stream the chip has no clock and may not take over a value.
+
+- **Status:** state of the chip and its faults, for example over temperature. The missing clock between
+  two songs is not shown as a fault.
+- **Output:** analog gain from 0 to -15.5 dB, and the channels (stereo, swapped, mono, left or right only).
+- **Channel level:** -24 to +24 dB for each channel.
+- **Equalizer:** 15 bands from 20 Hz to 16 kHz with +/-15 dB, the same for both channels or left and right
+  separately. *Crossover* gives each channel a low-pass or high-pass from 60 to 150 Hz instead.
+- **Expert:** speaker connection (BTL or PBTL), modulation, switching frequency and class D bandwidth.
+  BTL or PBTL has to match the wiring of the speakers, otherwise the amplifier can be damaged.
+
+The Sound view works in the ESP32, before the amplifier. If both change the bass, the effects add up.
 
 ## Password
 
