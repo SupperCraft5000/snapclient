@@ -174,11 +174,13 @@ IDF 5.5.5, each board with the App UI and with `CONFIG_SNAPCLIENT_APP_UI=n`, oth
 
 | Board                                | firmware image       | static internal RAM |
 |--------------------------------------|----------------------|---------------------|
-| Amped-ESP32-S3-Plus                  | 1271408 → 1114464 B  | +480 B              |
-| Amped-ESP32 (ESP32 with PSRAM)       | 1235824 → 1098480 B  | +504 B DRAM, -80 B IRAM |
-| MAX98357A (ESP32-S2)                 | 1173424 → 1035776 B  | +488 B              |
-| ADAU1961 (ESP32 without PSRAM)       | 1250064 → 1112576 B  | +376 B              |
-| ADAU1961, minimum RAM                | 1067712 → 930304 B   | +360 B              |
+| Amped-ESP32-S3-Plus                  | 1271408 → 1117072 B   | +480 B                  |
+| Amped-ESP32 (ESP32 with PSRAM)       | 1235824 → 1101088 B   | +504 B DRAM, -80 B IRAM |
+| Louder-ESP32-S3-Plus (TAS5805M)      | 1403840 → 1261904 B   | +464 B                  |
+| Louder-ESP32 (TAS5805M)              | 1424544 → 1282704 B   | +480 B DRAM, -80 B IRAM |
+| MAX98357A (ESP32-S2)                 | 1173424 → 1038384 B   | +488 B                  |
+| ADAU1961 (ESP32 without PSRAM)       | 1250064 → 1115184 B   | +376 B DRAM             |
+| ADAU1961, minimum RAM                | 1067712 → 932912 B    | +360 B DRAM             |
 
 The other boards are within the same range. The page is stored gzip-compressed. SNMP and the automatic
 restart use no task of their own. RAM use while running has only been measured on the Amped-ESP32-S3-Plus:
