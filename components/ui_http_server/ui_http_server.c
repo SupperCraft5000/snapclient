@@ -39,6 +39,7 @@
 #include "esp_wifi.h"
 #include "http_auth.h"
 #include "ui_live.h"
+#include "ui_snmp.h"
 #include "ota_handlers.h"
 #include "esp_ota_ops.h"
 #include "ota_validate.h"
@@ -1888,7 +1889,8 @@ _Static_assert(HTTPD_SOCKETS_AVAILABLE(UI_UDP_LOGGER_SWITCH) >= 2,
 #define UI_URI_HANDLERS_PAIR 0
 #endif
 #if CONFIG_SNAPCLIENT_APP_UI
-#define UI_URI_HANDLERS_APP (UI_AUTH_URI_HANDLERS + UI_LIVE_URI_HANDLERS - 1)
+#define UI_URI_HANDLERS_APP (UI_AUTH_URI_HANDLERS + UI_LIVE_URI_HANDLERS + \
+							 UI_SNMP_URI_HANDLERS - 1)
 #else
 #define UI_URI_HANDLERS_APP 0
 #endif
@@ -1932,6 +1934,7 @@ esp_err_t start_server(const char *base_path, int port) {
 #if CONFIG_SNAPCLIENT_APP_UI
 	ui_auth_register_handlers(server);
 	ui_live_register_handlers(server);
+	ui_snmp_register_handlers(server);
 #else
 	/* URI handler for get */
 	httpd_uri_t _root_get_handler = {
@@ -2167,6 +2170,7 @@ void init_http_server(void) {
 #if CONFIG_SNAPCLIENT_APP_UI
 	ui_auth_init();
 	ui_live_init();
+	ui_snmp_init();
 #endif
 
 	if (start_server("/html", CONFIG_WEB_PORT) != ESP_OK) {

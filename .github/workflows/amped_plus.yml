@@ -12,7 +12,7 @@ jobs:
         include:
           - name: app-ui
           - name: baseline  # upstream's pages, same features, for the size comparison
-            ref: ce64d42
+            ref: ce64d42171cde300a5d4466c9d62ce27bfb75adb
     runs-on: ubuntu-latest
     container: espressif/idf:v5.5.5
     defaults:
@@ -48,3 +48,11 @@ jobs:
         with:
           name: ${{ matrix.name }}
           path: out
+
+  snmp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -yqq snmp
+          bash test/snmp/run.sh

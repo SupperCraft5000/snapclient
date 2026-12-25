@@ -11,3 +11,5 @@ void ui_live_init(void);
 void ui_live_register_handlers(httpd_handle_t server);
 /* dropouts since the start */
 uint32_t ui_live_dropouts(void);
+/* Wi-Fi signal in dBm, measured once a minute; 0: none */
+int ui_live_rssi(void);

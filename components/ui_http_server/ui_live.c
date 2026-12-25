@@ -7,6 +7,7 @@
  */
 
 #include "ui_live.h"
+#include "ui_snmp.h"
 
 #include <inttypes.h>
 #include <stdarg.h>
@@ -90,6 +91,7 @@ static struct {
 } history[HISTORY];
 static uint8_t history_next = 0;   // oldest entry once full
 static uint8_t history_count = 0;
+static volatile int8_t last_rssi = 0;
 
 /* esp_timer task, 2 KB stack: no logging here */
 static void sample(void *arg) {
@@ -102,6 +104,7 @@ static void sample(void *arg) {
   if (esp_wifi_sta_get_rssi(&rssi) != ESP_OK) {
     rssi = 0;
   }
+  last_rssi = (int8_t)rssi;
   history[history_next].rssi = (int8_t)rssi;
   history[history_next].dropouts = n > 255 ? 255 : n;
   history_next = (history_next + 1) % HISTORY;
@@ -138,6 +141,7 @@ void ui_live_init(void) {
 }
 
 uint32_t ui_live_dropouts(void) { return dropouts; }
+int ui_live_rssi(void) { return last_rssi; }
 
 /* ---------- response ---------- */
 
@@ -242,6 +246,9 @@ static esp_err_t live_handler(httpd_req_t *req) {
   }
 
   // oldest first: [rssi, dropouts] per minute
+#if CONFIG_SNAPCLIENT_SNMP
+  put(&w, ",\"snmp\":%s", b(ui_snmp_enabled()));
+#endif
   put(&w, ",\"history\":[");
   int count = history_count;
   int first = (history_next + HISTORY - count) % HISTORY;

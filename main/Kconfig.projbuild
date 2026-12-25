@@ -80,6 +80,15 @@ menu "Snapclient Configuration"
 				by default. Requests that change something need the header
 				X-Snapclient. No pages for the TAS5805M settings and EQ.
 
+		config SNAPCLIENT_SNMP
+			bool "SNMP agent (read-only, v2c)"
+			depends on SNAPCLIENT_APP_UI
+			default y
+			help
+				Lets a monitoring system read signal, dropouts, buffer, memory
+				and more, see doc/SNAPCLIENT-MIB.txt. Off until a community is
+				set in the web UI. Uses no task and next to no RAM.
+
 		config SNAPCLIENT_WEB_UI_STATUS
 			bool "Show runtime status in the web UI"
 			depends on SNAPCLIENT_ENABLE_WEB_UI

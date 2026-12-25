@@ -120,7 +120,7 @@ esp_err_t require_http_auth(httpd_req_t *req) {
 }
 
 /* body as a string; false (request answered or dead) if it doesn't fit */
-static bool read_body(httpd_req_t *req, char *buf, size_t size) {
+bool ui_read_body(httpd_req_t *req, char *buf, size_t size) {
   size_t got = 0;
   int timeouts = 0;
 
@@ -170,7 +170,7 @@ static esp_err_t login_handler(httpd_req_t *req) {
   if (!header_ok(req)) {
     return ESP_OK;
   }
-  if (!read_body(req, pw, sizeof(pw))) {
+  if (!ui_read_body(req, pw, sizeof(pw))) {
     return ESP_FAIL;
   }
   bool ok = pw_set && pw_matches(pw);
@@ -205,7 +205,7 @@ static esp_err_t password_handler(httpd_req_t *req) {
   if (require_http_auth(req) != ESP_OK) {
     return ESP_OK;
   }
-  if (!read_body(req, body, sizeof(body))) {
+  if (!ui_read_body(req, body, sizeof(body))) {
     return ESP_FAIL;
   }
   char *new_pw = strchr(body, '\n');
