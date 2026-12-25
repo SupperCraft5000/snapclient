@@ -5,22 +5,35 @@
 ![Snapclient with the App UI on three phones](img/app-ui-hero.jpg)
 
 A single page web UI for phones and desktops, in English and German, light and dark. It replaces the
-settings pages when `CONFIG_SNAPCLIENT_APP_UI` is set (HTTP Server Setting in menuconfig). The
-option is on by default, except for boards with the TAS5805M DAC (Louder, Audio Brick), whose settings
-and EQ it doesn't have, and with `CONFIG_HTTP_AUTH_ENABLE`. So far it has run on hardware only on the
-Amped-ESP32-S3-Plus.
+settings pages when `CONFIG_SNAPCLIENT_APP_UI` is set (HTTP Server Setting in menuconfig). See
+[Boards](#boards) for which boards have it.
 
 The screens in the pictures show the real page with sample data.
 
 ## Quick start
 
 1. Flash the firmware and connect the board to your Wi-Fi.
-2. Open `http://snapclient.local/` or the board's IP address on a phone or PC.
+2. Open the board's IP address on a phone or PC. The router lists the board by chip and MAC address, for
+   example `esp32s3-83a1b2`.
 3. **Network:** give the board a name and, if it isn't found by itself, enter the Snapserver.
+   After a restart the page is also at `http://<name>.local/`.
 4. **System:** set a password.
 5. **Home:** play music for an hour and look at the dropouts.
 
-The router lists the board by chip and MAC address, for example `esp32s3-83a1b2`.
+## Boards
+
+| Boards | App UI |
+|--------|--------|
+| all without the TAS5805M DAC | on |
+| Louder and Audio Brick (TAS5805M) | not available, they keep the settings pages: it has no amplifier settings and EQ yet |
+| builds with `CONFIG_HTTP_AUTH_ENABLE` | not available, it has its own password |
+
+`CONFIG_SNAPCLIENT_APP_UI=n` brings the settings pages back. So far the App UI has run on hardware only on
+the Amped-ESP32-S3-Plus; for the other boards it is only known to build.
+
+Some parts depend on the board: Sound needs the DSP, Stereo needs `CONFIG_SNAPCLIENT_STEREO_PAIR`,
+transmit power needs `CONFIG_SNAPCLIENT_WIFI_TX_POWER_CONTROL`, and SNMP is only built in by default on
+boards with PSRAM.
 
 ## Home: signal, dropouts and buffer
 
@@ -62,11 +75,20 @@ under System. It then protects everything except the empty page itself.
   separate one.
 - Forgot it? Erase the flash over USB and flash the full image. This erases all settings.
 
+## Firmware update
+
+Choose the file ending in `-ota.bin` under System (`build/snapclient.bin` of an own build). The page asks
+before it uploads a file for another board. If the new firmware doesn't start properly, the board goes
+back to the old one and the page shows the reason.
+
+An update while music plays takes the board off the server for a moment. Some servers then don't put it
+back into its group (seen with Music Assistant): start the playback of the group again.
+
 ## Power saving
 
-The switch under Network is off by default (on for the battery powered Muse Luxe). The radio and the CPU then stay awake, also while nothing
-plays. Switched on, the board uses the Wi-Fi power save mode from menuconfig and light sleep while it
-is idle.
+The switch under Network is off by default (on for the battery powered Muse Luxe). The radio and the CPU
+then stay awake, also while nothing plays. Switched on, the board uses the Wi-Fi power save mode from
+menuconfig and light sleep while it is idle.
 
 ## Automatic restart
 
@@ -82,8 +104,8 @@ System shows why the board started the last time.
 
 ## SNMP
 
-A read-only SNMPv2c agent (`CONFIG_SNAPCLIENT_SNMP`) for monitoring systems, built in by
-default on boards with PSRAM. It is off until a community is set under Network. SNMPv2c is not encrypted: don't use the password of the web UI.
+A read-only SNMPv2c agent (`CONFIG_SNAPCLIENT_SNMP`) for monitoring systems. It is off until
+a community is set under Network. SNMPv2c is not encrypted: don't use the password of the web UI.
 
 It answers the system group of SNMPv2-MIB and, below `1.3.6.1.4.1.8072.9999.9999`:
 
@@ -116,27 +138,31 @@ Requests that change something need the header `X-Snapclient` (any value). Pages
 send it, so they can't change the board. Firmware update without a password:
 
 ```
-curl -H 'X-Snapclient: 1' --data-binary @build/snapclient.bin http://snapclient.local/api/ota/upload
+curl -H 'X-Snapclient: 1' --data-binary @build/snapclient.bin http://<board>/api/ota/upload
 ```
 
 With a password, log in first. This reads it from the terminal, so it doesn't end up in the shell
 history:
 
 ```
-read -rs PW; printf %s "$PW" | curl -c cookies -H 'X-Snapclient: 1' --data-binary @- http://snapclient.local/api/login
-curl -b cookies -H 'X-Snapclient: 1' --data-binary @build/snapclient.bin http://snapclient.local/api/ota/upload
+read -rs PW; printf %s "$PW" | curl -c cookies -H 'X-Snapclient: 1' --data-binary @- http://<board>/api/login
+curl -b cookies -H 'X-Snapclient: 1' --data-binary @build/snapclient.bin http://<board>/api/ota/upload
 ```
 
 `GET /api/live` returns the values of the Home view as JSON.
 
 ## Size
 
-Amped-ESP32-S3-Plus, IDF 5.5.5, against `develop` at ce64d42 with the same options (stereo pair, TX power
-control):
+IDF 5.5.5, each board with the App UI and with `CONFIG_SNAPCLIENT_APP_UI=n`, otherwise the same options:
 
-|                               | settings pages | App UI      | difference |
-|-------------------------------|----------------|-------------|------------|
-| firmware image                | 1305024 B      | 1148048 B   | -156976 B  |
-| static internal RAM (DIRAM)   | 141283 B       | 141755 B    | +472 B     |
+| Board                                | firmware image       | static internal RAM |
+|--------------------------------------|----------------------|---------------------|
+| Amped-ESP32-S3-Plus                  | 1271408 → 1114464 B  | +480 B              |
+| Amped-ESP32 (ESP32 with PSRAM)       | 1235824 → 1098480 B  | +504 B DRAM, -80 B IRAM |
+| MAX98357A (ESP32-S2)                 | 1173424 → 1035776 B  | +488 B              |
+| ADAU1961 (ESP32 without PSRAM)       | 1250064 → 1112576 B  | +376 B              |
+| ADAU1961, minimum RAM                | 1067712 → 930304 B   | +360 B              |
 
-The page is stored gzip-compressed. SNMP and the automatic restart use no task of their own.
+The other boards are within the same range. The page is stored gzip-compressed. SNMP and the automatic
+restart use no task of their own. RAM use while running has only been measured on the Amped-ESP32-S3-Plus:
+145 KB of internal RAM stay free while it plays.
