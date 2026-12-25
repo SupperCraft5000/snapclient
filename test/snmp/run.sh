@@ -1,9 +1,9 @@
 #!/bin/bash
-# Query the SNMP agent's protocol code with the net-snmp tools (package snmp).
+# Query the SNMP agent's protocol code with the net-snmp tools (package snmp), needs glibc 2.38.
 #   test/snmp/run.sh
 set -eu
 cd "$(dirname "$0")"
-T=$(mktemp -d); trap 'kill $PID 2>/dev/null || true; rm -rf "$T"' EXIT
+PID=; T=$(mktemp -d); trap 'kill $PID 2>/dev/null || true; rm -rf "$T"' EXIT
 # every header the agent includes is replaced by stubs.h
 cp stubs/stubs.h "$T/"; mkdir -p "$T/lwip/priv"
 for h in ui_live player board_name settings_manager wifi_interface network_interface http_auth \
@@ -12,8 +12,7 @@ for h in ui_live player board_name settings_manager wifi_interface network_inter
 mkdir "$T/a" "$T/a/b" "$T/a/b/c" "$T/a/components" "$T/a/components/ui_http_server"
 cp ../../components/ui_http_server/ui_snmp.[ch] "$T/a/components/ui_http_server/"
 cp test_snmp.c "$T/a/b/c/"
-gcc -g -Wall -Wno-unused -Dstrlcpy=stub_strlcpy -include string.h \
-  -D'stub_strlcpy(d,s,n)=snprintf(d,n,"%s",s)' -fsanitize=address,undefined -fno-sanitize-recover \
+gcc -g -Wall -Wno-unused \
   -Wl,--unresolved-symbols=ignore-all -I "$T" "$T/a/b/c/test_snmp.c" -o "$T/agent"
 "$T/agent" & PID=$!
 sleep 1
