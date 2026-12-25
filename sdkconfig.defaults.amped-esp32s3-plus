@@ -46,11 +46,8 @@ CONFIG_USE_DSP_PROCESSOR=y
 # end of ESP32 DSP processor config
 
 #
-# Web UI: one page with password; /api/live replaces the status page
+# Shown in the web UI
 #
-CONFIG_SNAPCLIENT_APP_UI=y
-CONFIG_SNAPCLIENT_WEB_UI_STATUS=n
-
 CONFIG_SNAPCLIENT_STEREO_PAIR=y
 CONFIG_SNAPCLIENT_WIFI_TX_POWER_CONTROL=y
 

@@ -1,0 +1,83 @@
+name: app_ui
+
+# Firmware with the App UI for each board that can have it, and the same with the
+# old pages for the size comparison.
+on:
+  push:
+    branches: [feature/app-ui]
+
+jobs:
+  boards:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: |
+          python3 test/buildall/envs.py | grep -v -- '-debug ' | while read -r name target defaults; do
+            grep -qs '^CONFIG_DAC_TAS5805M=y' ${defaults//;/ } || echo "$name $target $defaults"
+          done | tee boards.txt
+          echo "list=$(jq -Rnc '[inputs|split(" ")|{name:.[0],target:.[1],defaults:.[2]}]' boards.txt)" >> $GITHUB_OUTPUT
+
+  build:
+    needs: boards
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJson(needs.boards.outputs.list) }}
+    name: ${{ matrix.board.name }}
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.5
+    defaults:
+      run:
+        shell: bash
+    env:
+      NAME: ${{ matrix.board.name }}
+      TARGET: ${{ matrix.board.target }}
+      DEFAULTS: ${{ matrix.board.defaults }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # git describe makes the version
+          fetch-tags: true
+      - name: Fetch submodules
+        run: |
+          git config --global --add safe.directory '*'
+          for i in 1 2 3; do
+            git submodule update --init --force --depth=1 --recursive && exit 0
+            sleep 30
+          done
+          exit 1
+      - name: Build
+        run: |
+          . $IDF_PATH/export.sh
+          set -eo pipefail
+          echo 'CONFIG_SNAPCLIENT_APP_UI=n' > old.defaults
+          build() {  # directory, defaults
+            idf.py -B $1 -D SDKCONFIG=$PWD/$1/sdkconfig -D IDF_TARGET=$TARGET -D "SDKCONFIG_DEFAULTS=$2" build
+            idf.py -B $1 -D SDKCONFIG=$PWD/$1/sdkconfig size | tee out/size-$1.txt
+            stat -c 'image %s' $1/snapclient.bin | tee -a out/size-$1.txt
+          }
+          mkdir out
+          build new "$DEFAULTS"
+          build old "$DEFAULTS;old.defaults"
+          grep -q '^CONFIG_SNAPCLIENT_APP_UI=y' new/sdkconfig
+          ! grep -q '^CONFIG_SNAPCLIENT_APP_UI=y' old/sdkconfig || exit 1
+          grep -E '^CONFIG_(SPIRAM|SNAPCLIENT_(SNMP|WEB_UI_STATUS|POWER_SAVE_DEFAULT|BOARD_NAME|WEB_OTA))=' new/sdkconfig | tee out/config.txt
+          board=$(sed -n 's/^CONFIG_SNAPCLIENT_BOARD_NAME="\(.*\)"/\1/p' new/sdkconfig)
+          [ "$(tail -c +293 new/snapclient.bin | head -c 32 | tr -d '\0')" = "$board" ]
+          cp new/snapclient.bin out/$NAME-ota.bin
+          (cd new && esptool.py --chip $TARGET merge_bin -o ../out/$NAME-full.bin @flash_args)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.board.name }}
+          path: out
+
+  snmp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -yqq snmp
+          bash test/snmp/run.sh

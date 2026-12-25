@@ -99,7 +99,7 @@ esp_err_t settings_get_udp_logger(bool *enabled);
 esp_err_t settings_set_udp_logger(bool enabled);
 
 #ifdef CONFIG_SNAPCLIENT_APP_UI
-/* Power saving, default off; apply with wifi_allow_power_save() */
+/* Power saving, preset SNAPCLIENT_POWER_SAVE_DEFAULT; apply with wifi_allow_power_save() */
 esp_err_t settings_get_power_save(bool *enabled);
 esp_err_t settings_set_power_save(bool enabled);
 #endif

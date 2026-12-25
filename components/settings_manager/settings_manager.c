@@ -992,11 +992,17 @@ esp_err_t settings_set_udp_logger(bool enabled) {
     return err;
 }
 
-/* Power saving (Wi-Fi modem sleep while idle, light sleep): off when missing */
+/* Power saving (Wi-Fi modem sleep while idle, light sleep) */
 #if CONFIG_SNAPCLIENT_APP_UI
+#ifdef CONFIG_SNAPCLIENT_POWER_SAVE_DEFAULT
+#define POWER_SAVE_DEFAULT true
+#else
+#define POWER_SAVE_DEFAULT false
+#endif
+
 esp_err_t settings_get_power_save(bool *enabled) {
     if (!enabled) return ESP_ERR_INVALID_ARG;
-    *enabled = false;
+    *enabled = POWER_SAVE_DEFAULT;
     if (!hostname_mutex) return ESP_ERR_INVALID_STATE;
     if (xSemaphoreTake(hostname_mutex, pdMS_TO_TICKS(5000)) != pdTRUE) return ESP_ERR_TIMEOUT;
 

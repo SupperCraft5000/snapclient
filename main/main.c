@@ -2451,7 +2451,7 @@ void app_main(void) {
   #endif
 
   #if CONFIG_SNAPCLIENT_APP_UI
-  bool powerSave = false;
+  bool powerSave;
   settings_get_power_save(&powerSave);
   wifi_allow_power_save(powerSave);
   #endif
