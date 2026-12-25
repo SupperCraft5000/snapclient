@@ -6,8 +6,9 @@
 
 A single page web UI for phones and desktops, in English and German, light and dark. It replaces the
 settings pages when `CONFIG_SNAPCLIENT_APP_UI` is set (HTTP Server Setting in menuconfig). The
-option is on for the Amped-ESP32-S3-Plus and off for all other boards. It can't be combined with the
-TAS5805M DAC, whose settings and EQ it doesn't have, or with `CONFIG_HTTP_AUTH_ENABLE`.
+option is on by default, except for boards with the TAS5805M DAC (Louder, Audio Brick), whose settings
+and EQ it doesn't have, and with `CONFIG_HTTP_AUTH_ENABLE`. So far it has run on hardware only on the
+Amped-ESP32-S3-Plus.
 
 The screens in the pictures show the real page with sample data.
 
@@ -15,7 +16,7 @@ The screens in the pictures show the real page with sample data.
 
 1. Flash the firmware and connect the board to your Wi-Fi.
 2. Open `http://snapclient.local/` or the board's IP address on a phone or PC.
-3. **Network:** give the board a name and, if it isn't found by itself, enter the Snapserver.
+3. **Network:** give the board a name (after a restart the router lists it by this name, too) and, if it isn't found by itself, enter the Snapserver.
 4. **System:** set a password.
 5. **Home:** play music for an hour and look at the dropouts.
 
@@ -61,7 +62,7 @@ under System. It then protects everything except the empty page itself.
 
 ## Power saving
 
-The switch under Network is off by default. The radio and the CPU then stay awake, also while nothing
+The switch under Network is off by default (on for the battery powered Muse Luxe). The radio and the CPU then stay awake, also while nothing
 plays. Switched on, the board uses the Wi-Fi power save mode from menuconfig and light sleep while it
 is idle.
 
@@ -79,8 +80,8 @@ System shows why the board started the last time.
 
 ## SNMP
 
-A read-only SNMPv2c agent (`CONFIG_SNAPCLIENT_SNMP`) for monitoring systems. It is off until a
-community is set under Network. SNMPv2c is not encrypted: don't use the password of the web UI.
+A read-only SNMPv2c agent (`CONFIG_SNAPCLIENT_SNMP`) for monitoring systems, built in by
+default on boards with PSRAM. It is off until a community is set under Network. SNMPv2c is not encrypted: don't use the password of the web UI.
 
 It answers the system group of SNMPv2-MIB and, below `1.3.6.1.4.1.8072.9999.9999`:
 

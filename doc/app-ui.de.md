@@ -5,14 +5,16 @@
 ![Snapclient mit der App UI auf drei Handys](img/app-ui-hero.jpg)
 
 Eine Weboberfläche auf einer Seite, für Handy und PC, auf Deutsch und Englisch, hell und dunkel. Sie ist
-beim Amped-ESP32-S3-Plus eingeschaltet, bei allen anderen Boards aus (`CONFIG_SNAPCLIENT_APP_UI`).
+bei allen Boards eingeschaltet, außer bei denen mit TAS5805M (Louder, Audio Brick): Für deren Verstärker
+und Equalizer hat sie noch keine Einstellungen. Auf echter Hardware lief sie bisher nur auf dem
+Amped-ESP32-S3-Plus. Abschalten: `CONFIG_SNAPCLIENT_APP_UI=n`.
 Die Bilder zeigen die echte Oberfläche mit Beispieldaten.
 
 ## Schnellstart
 
 1. Firmware aufspielen und das Board mit dem WLAN verbinden.
 2. Im Browser `http://snapclient.local/` oder die IP-Adresse des Boards öffnen.
-3. **Netzwerk:** Namen vergeben und den Snapserver eintragen, falls er nicht von selbst gefunden wird.
+3. **Netzwerk:** Namen vergeben (unter dem führt nach einem Neustart auch der Router das Board) und den Snapserver eintragen, falls er nicht von selbst gefunden wird.
 4. **System:** Passwort einrichten.
 5. **Start:** eine Stunde Musik spielen und nach Aussetzern sehen.
 
@@ -48,9 +50,9 @@ vereinfacht, keine Messung.
   vollständige Image neu flashen; alle Einstellungen gehen dabei verloren.
 - **Firmware-Update** (System): die Datei mit der Endung `-ota.bin` wählen. Vor einer Datei für ein anderes
   Board wird gewarnt. Startet die neue Firmware nicht richtig, kehrt das Board zur alten zurück.
-- **SNMP** (Netzwerk): aus, bis eine Community festgelegt ist. Version 2c, nur lesen. Werte und OIDs stehen
+- **SNMP** (Netzwerk): nur bei Boards mit PSRAM, aus, bis eine Community festgelegt ist. Version 2c, nur lesen. Werte und OIDs stehen
   in der [englischen Fassung](app-ui.md#snmp) und in der [MIB-Datei](SNAPCLIENT-MIB.txt).
-- **Strom sparen** (Netzwerk): ab Werk aus, das ist stabiler.
+- **Strom sparen** (Netzwerk): ab Werk aus, das ist stabiler. Nur beim Muse Luxe mit Akku ist es an.
 
 ## Automatischer Neustart
 

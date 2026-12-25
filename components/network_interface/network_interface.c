@@ -257,7 +257,7 @@ bool network_if_get_ip(esp_netif_ip_info_t *ip) {
 #define DHCP_NAME_MAX 32  // esp_netif takes no more
 
 /* The name for DHCP, so that the router lists each board by its own name.
- * Boards that have no name yet get the end of the MAC address appended. */
+ * Boards that have no name yet send chip and MAC address, e.g. esp32s3-83a1b2. */
 void network_set_dhcp_name(esp_netif_t *netif) {
   char name[64];
   uint8_t mac[ETH_ADDR_LEN];
@@ -265,13 +265,12 @@ void network_set_dhcp_name(esp_netif_t *netif) {
   if (netif == NULL || settings_get_hostname(name, sizeof(name)) != ESP_OK) {
     return;
   }
-  name[DHCP_NAME_MAX] = 0;
   if (strcmp(name, CONFIG_SNAPCLIENT_NAME) == 0 &&
       network_get_unified_mac_internal(mac) == ESP_OK) {
-    name[DHCP_NAME_MAX - 5] = 0;
-    size_t n = strlen(name);
-    snprintf(name + n, sizeof(name) - n, "-%02x%02x", mac[4], mac[5]);
+    snprintf(name, sizeof(name), CONFIG_IDF_TARGET "-%02x%02x%02x", mac[3],
+             mac[4], mac[5]);
   }
+  name[DHCP_NAME_MAX] = 0;
   for (size_t n = strlen(name); n > 0 && name[n - 1] == '-'; n--) {
     name[n - 1] = 0;  // cut in front of a hyphen
   }
