@@ -35,6 +35,7 @@ extern const char *connection_get_last_snapserver_host(void);
 extern uint16_t connection_get_last_snapserver_port(void);
 extern uint32_t connection_get_last_snapserver_connect_uptime_sec(void);
 extern void sc_get_volume(int *volume, bool *muted);
+extern int sc_get_server_buffer_ms(void);
 
 /* ---------- dropouts ---------- */
 
@@ -223,6 +224,8 @@ static esp_err_t live_handler(httpd_req_t *req) {
       (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL |
                                                 MALLOC_CAP_8BIT),
       (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), b(power_save));
+
+  put(&w, ",\"buffer_max\":%d", sc_get_server_buffer_ms());
 
   const char *server = connection_get_last_snapserver_host();
   put_str(&w, "server", server ? server : "");

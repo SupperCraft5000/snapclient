@@ -34,6 +34,7 @@ main{padding:24px 16px 100px;max-width:1120px}
 .hero svg{display:block;width:100%;height:150px;margin-top:20px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:18px;margin-top:20px}
 .facts strong{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}.facts span{font-size:14px;color:#cfe3e2}
+.facts em{display:flex;align-items:center;gap:7px;margin-top:4px;font-style:normal;font-size:14px;font-weight:600}.facts em::before{content:"";width:12px;height:12px;border-radius:50%;background:#5fe08a}.facts em.mid::before{background:#ffd24a}.facts em.low::before{background:#ff5d4d}
 label.f{display:grid;gap:6px;font-weight:600}label.f output{float:right;font-variant-numeric:tabular-nums;color:var(--acc)}
 .sw{display:flex;justify-content:space-between;align-items:center;gap:16px;font-weight:600;min-height:44px;cursor:pointer}
 .sw input{appearance:none;flex:none;width:52px;height:30px;border-radius:15px;background:var(--dim);position:relative;margin:0;cursor:pointer}
@@ -107,7 +108,7 @@ const parName=k=>({dspfEQBassTreble:{fc_1:L('Bass, Frequenz','Bass frequency'),g
 /* ---- views ---- */
 const V={
 start:()=>`<section class="hero"><h1 id="l-state"></h1><p id="l-sub"></p><svg id="sig" role="img" aria-label="${L('WLAN-Signal und Aussetzer der letzten Stunde','Wi-Fi signal and dropouts of the last hour')}"></svg>
-<div class="facts">${[['rssi',L('WLAN-Signal','Wi-Fi signal')],['drops',L('Aussetzer seit Start','Dropouts since start')],['buf',L('Puffer','Buffer')],['vol',L('Lautstärke vom Server','Volume from server')]].map(([k,t])=>`<div><strong id="l-${k}">–</strong><span>${t}</span></div>`).join('')}</div></section>
+<div class="facts">${[['rssi',L('WLAN-Signal','Wi-Fi signal')],['drops',L('Aussetzer seit Start','Dropouts since start')],['buf',L('Puffer','Buffer')],['vol',L('Lautstärke vom Server','Volume from server')]].map(([k,t])=>`<div><strong id="l-${k}">–</strong><span>${t}</span><em id="l-${k}-a" hidden></em></div>`).join('')}</div></section>
 <div class="grid">${card(L('Zugriff','Access'),live?.password?L('Mit Passwort geschützt','Password protected'):L('Offen für alle im Heimnetz','Open to everyone on your network'),`<div class="row"><button data-v="system">${live?.password?L('Passwort ändern','Change password'):L('Passwort einrichten','Set a password')}</button></div>`)}
 ${card('Firmware',esc(live?.version),`<div class="row"><button data-v="system">${L('Update hochladen','Upload update')}</button></div>`)}</div>`,
 sound:()=>{const f=active();if(!dsp)return`<h1>${L('Klang','Sound')}</h1>`+wait();if(!f)return`<h1>${L('Klang','Sound')}</h1><p>${L('Diese Firmware enthält keine Klangregelung.','This firmware has no sound controls.')}</p>`;
@@ -179,10 +180,13 @@ const drawCurve=()=>{const s=$('#curve');if(!s||!active())return;const w=s.clien
  s.innerHTML=[-12,0,12].map(g=>`<line x1="0" x2="${w}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="0" y="${y(g)-4}" fill="var(--dim)" font-size="13">${g>0?'+':''}${g} dB</text>`).join('')+[[100,'100 Hz'],[1000,'1 kHz'],[10000,'10 kHz']].map(([f,t])=>`<text x="${fx(f)}" y="${h-4}" text-anchor="middle" fill="var(--dim)" font-size="13">${t}</text>`).join('')+gs[0].map((_,k)=>`<path d="${gs.map((g,i)=>`${i?'L':'M'}${fx(fs[i]).toFixed(1)} ${y(g[k]).toFixed(1)}`).join('')}" fill="none" stroke="${k?'var(--ink)':'var(--acc)'}" stroke-width="3"/>`).join('')};
 const ro=new ResizeObserver(()=>{drawSig();drawCurve()});
 /* ---- page ---- */
+/* traffic light: good from a, medium from b; v 0 or false: nothing to rate.
+   Signal in dBm, buffer in % of what the server sets */
+const amp=(id,v,a,b)=>{const e=$("#l-"+id+"-a");if(!e)return;e.hidden=v===false||(id==="rssi"&&!v)||v==null;const s=v>=a?0:v>=b?1:2;e.className=["","mid","low"][s];e.textContent=[L("gut","good"),L("mittel","fair"),id==="buf"?L("knapp","low"):L("schwach","weak")][s]};
 const drawLive=()=>{const t=(id,v)=>{const e=$('#l-'+id);if(e)e.textContent=v};if(!live)return;
  t('state',offline?L('Nicht erreichbar','Not reachable'):!live.connected?L('Kein Snapserver','No Snapserver'):live.playing?L('Spielt','Playing'):L('Bereit','Ready'));
  t('sub',live.connected?`Snapserver ${live.server}:${live.server_port}`:L('Das Board sucht den Snapserver.','The board is looking for the Snapserver.'));
- t('rssi',live.ethernet?'Ethernet':live.rssi?live.rssi+' dBm':'–');t('rssi2',live.rssi?live.rssi+' dBm':'–');t('drops',live.dropouts);t('buf',live.playing?live.buffer_ms+' ms':'–');t('vol',live.volume<0?'–':live.muted?L('stumm','muted'):live.volume+' %');t('up',dur(live.up));t('heap',kb(live.heap));t('psram',kb(live.psram));drawSig()};
+ t('rssi',live.ethernet?'Ethernet':live.rssi?live.rssi+' dBm':'–');amp("rssi",!live.ethernet&&live.rssi,-67,-75);amp("buf",live.playing&&live.buffer_max&&live.buffer_ms/live.buffer_max*100,70,30);t('rssi2',live.rssi?live.rssi+' dBm':'–');t('drops',live.dropouts);t('buf',live.playing?live.buffer_ms+' ms':'–');t('vol',live.volume<0?'–':live.muted?L('stumm','muted'):live.volume+' %');t('up',dur(live.up));t('heap',kb(live.heap));t('psram',kb(live.psram));drawSig()};
 function render(){
  document.documentElement.lang=lang;ro.disconnect();
  if(locked){root.className='login';root.innerHTML=`<form id="login"><div><h1>${L('Anmelden','Sign in')}</h1><p class="dim">${esc(location.hostname)}</p></div>${txt('lp',L('Passwort','Password'),'','password','current-password',64)}<p class="bad" id="lerr" role="alert"></p><button class="go">${L('Anmelden','Sign in')}</button><p class="dim">${L('Passwort vergessen? Board per USB vollständig neu flashen, das löscht alle Einstellungen.','Forgot it? Reflash the board completely over USB, which erases all settings.')}</p></form>`;$('#lp').focus();return}

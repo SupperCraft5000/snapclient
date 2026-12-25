@@ -724,6 +724,9 @@ static bool serverSettingsReceived = false;
 // copies for the web UI
 static volatile bool uiMuted = false;
 static volatile int uiVolume = -1;  // -1: not received yet
+static volatile int uiBufferMs = 0;    // buffer set on the server
+
+int sc_get_server_buffer_ms(void) { return uiBufferMs; }
 
 void sc_get_volume(int *volume, bool *muted) {
   *volume = uiVolume;
@@ -788,6 +791,9 @@ void server_settings_msg_received(
       scSet->playerSetting.buf_ms != server_settings_message->buffer_ms) {
     scSet->playerSetting.cDacLat_ms = server_settings_message->latency;
     scSet->playerSetting.buf_ms = server_settings_message->buffer_ms;
+#if CONFIG_SNAPCLIENT_APP_UI
+    uiBufferMs = server_settings_message->buffer_ms;
+#endif
 
     // a different buffer may need a different number of chunks
     pcm_pool_ensure(&(scSet->playerSetting));
