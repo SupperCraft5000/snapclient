@@ -1,0 +1,50 @@
+name: amped_esp32s3_plus
+
+on:
+  push:
+    branches: [feature/app-ui]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: app-ui
+          - name: baseline  # upstream's pages, same features, for the size comparison
+            ref: ce64d42
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0  # git describe makes the version
+          fetch-tags: true
+      - name: Fetch submodules
+        run: |
+          git config --global --add safe.directory '*'
+          for i in 1 2 3; do
+            git submodule update --init --force --depth=1 --recursive && exit 0
+            sleep 30
+          done
+          exit 1
+      - name: Build
+        run: |
+          . $IDF_PATH/export.sh
+          printf 'CONFIG_SNAPCLIENT_STEREO_PAIR=y\nCONFIG_SNAPCLIENT_WIFI_TX_POWER_CONTROL=y\n' > extra.defaults
+          idf.py -B build -D IDF_TARGET=esp32s3 \
+            -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.amped-esp32s3-plus;extra.defaults" build
+          idf.py -B build size | tee size.txt
+          mkdir out
+          cp size.txt build/snapclient.map out/ 2>/dev/null || cp size.txt out/
+          cp build/snapclient.bin out/amped-esp32s3-plus-ota.bin
+          (cd build && esptool.py --chip esp32s3 merge_bin -o ../out/amped-esp32s3-plus-full.bin @flash_args)
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out
