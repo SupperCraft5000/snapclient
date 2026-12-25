@@ -17,9 +17,9 @@ gcc -g -Wall -Wno-unused \
 "$T/agent" & PID=$!
 sleep 1
 O="-v2c -On -t 1 -r 1"; H=127.0.0.1:1161; P=.1.3.6.1.4.1.8072.9999.9999
-snmpwalk $O -c test $H .1 | tee "$T/walk"
+snmpwalk $O -c test $H .1 | grep -v "No more" | tee "$T/walk"
 [ "$(wc -l < "$T/walk")" = 19 ]
-snmpbulkwalk $O -c test $H .1 > "$T/bulk"; cmp "$T/walk" "$T/bulk"
+snmpbulkwalk $O -c test $H .1 | grep -v "No more" > "$T/bulk"; cmp "$T/walk" "$T/bulk"
 snmpget $O -c test $H $P.8.0 | grep -q -- 'INTEGER: -61'
 snmpget $O -c test $H $P.6.0 | grep -q -- 'INTEGER: -1'
 snmpget $O -c test $H $P.4.0 | grep -q 'Gauge32: 870'
@@ -27,9 +27,9 @@ snmpget $O -c test $H $P.5.0 | grep -q 'Counter32: 4000000000'
 snmpget $O -c test $H $P.10.0 | grep -q 'Gauge32: 128'
 snmpget $O -c test $H $P.8 | grep -q 'No Such Object'
 snmpbulkget $O -c test -Cn1 -Cr50 $H .1.3.6.1.2.1.1.1 .1 $P.11 | tail -1 | grep -q 'No more variables'
-! snmpget $O -c wrong $H $P.8.0 2>/dev/null
-! snmpget -v1 -t 1 -r 0 -c test $H $P.8.0 2>/dev/null
-! snmpset $O -c test $H $P.8.0 i 1 2>/dev/null
+if snmpget $O -c wrong $H $P.8.0 2>/dev/null; then echo "unexpected answer"; exit 1; fi
+if snmpget -v1 -t 1 -r 0 -c test $H $P.8.0 2>/dev/null; then echo "unexpected answer"; exit 1; fi
+if snmpset $O -c test $H $P.8.0 i 1 2>/dev/null; then echo "unexpected answer"; exit 1; fi
 # damaged and random requests must not crash it (address sanitizer)
 python3 - <<'PY'
 import random, socket
