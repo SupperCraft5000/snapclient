@@ -35,7 +35,8 @@ mit einem echten Verstärker. Mit `CONFIG_SNAPCLIENT_APP_UI=n` kommen die bisher
 | `…-ota.bin` | Update über die Weboberfläche, Einstellungen bleiben erhalten |
 | `…-full.bin` | erste Installation per USB, ab Adresse 0x0 |
 
-Der Dateiname muss zum Board passen.
+Beide gibt es unter [Releases](https://github.com/SupperCraft5000/snapclient/releases). Der Dateiname muss
+zum Board passen.
 
 ## Start: Signal, Aussetzer und Puffer
 

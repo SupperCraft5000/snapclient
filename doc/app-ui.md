@@ -12,7 +12,8 @@ The screens in the pictures show the real page with sample data.
 
 ## Quick start
 
-1. Flash the firmware and connect the board to your Wi-Fi.
+1. Flash the firmware (`-full.bin` of your board from the [releases](https://github.com/SupperCraft5000/snapclient/releases), written to
+   address 0x0) and connect the board to your Wi-Fi.
 2. Open the board's IP address on a phone or PC. The router lists the board by chip and MAC address, for
    example `esp32s3-83a1b2`.
 3. **Network:** give the board a name and, if it isn't found by itself, enter the Snapserver.

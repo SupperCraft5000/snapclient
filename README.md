@@ -24,7 +24,7 @@
 
 ## App UI
 
-[Guide](doc/app-ui.md) · [Anleitung auf Deutsch](doc/app-ui.de.md)
+[Download](https://github.com/SupperCraft5000/snapclient/releases) · [Guide](doc/app-ui.md) · [Anleitung auf Deutsch](doc/app-ui.de.md)
 
 | Signal, buffer and dropouts | Sound | Password, update, SNMP |
 |---|---|---|
