@@ -15,14 +15,18 @@
 #include <string.h>
 
 #include "esp_app_desc.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "http_auth.h"
 #include "network_interface.h"
+#include "nvs.h"
 #include "player.h"
 #include "settings_manager.h"
 #include "wifi_interface.h"
@@ -82,6 +86,114 @@ static void on_player_event(player_event_t event, int64_t value) {
   }
 }
 
+/* ---------- automatic restart ---------- */
+
+/* Restarts when there is no network for a long time, and, if set in the web UI,
+ * every restart_days while nothing plays. Checked once a minute by sample().
+ * A blocked system is the task watchdog's job. */
+#define NVS_NAMESPACE "ui_live"
+#define NVS_KEY_DAYS "restart_days"
+#define IDLE_MIN 30     // no playback for that long before a regular restart
+#define OFFLINE_MIN 15  // doubles with each restart in vain, up to 4 h
+#define OFFLINE_DOUBLINGS 4
+#define RTC_MAGIC 0x5c11fe01
+
+enum { WHY_OTHER = 0, WHY_REGULAR = 1, WHY_OFFLINE = 2 };
+
+// survives a restart, random after power on
+static RTC_NOINIT_ATTR struct {
+  uint32_t magic;
+  uint8_t why;
+  uint8_t offline_restarts;
+} rtc;
+static uint8_t boot_why = WHY_OTHER;
+static uint8_t restart_days = 0;  // 0: off
+static esp_netif_t *netif_sta = NULL, *netif_eth = NULL;
+
+static void restart_init(void) {
+  nvs_handle_t h;
+
+  if (rtc.magic != RTC_MAGIC || rtc.offline_restarts > OFFLINE_DOUBLINGS) {
+    rtc.magic = RTC_MAGIC;
+    rtc.offline_restarts = 0;
+  } else if (esp_reset_reason() == ESP_RST_SW) {
+    boot_why = rtc.why;
+  }
+  rtc.why = WHY_OTHER;
+
+  netif_sta = network_get_netif_from_desc(NETWORK_INTERFACE_DESC_STA);
+  netif_eth = network_get_netif_from_desc(NETWORK_INTERFACE_DESC_ETH);
+  if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &h) == ESP_OK) {
+    nvs_get_u8(h, NVS_KEY_DAYS, &restart_days);
+    nvs_close(h);
+  }
+}
+
+esp_err_t ui_live_set_restart_days(long days) {
+  nvs_handle_t h;
+
+  if (days != 0 && days != 7 && days != 30) {
+    return ESP_ERR_INVALID_ARG;
+  }
+  esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h);
+  if (err == ESP_OK) {
+    err = nvs_set_u8(h, NVS_KEY_DAYS, days);
+    if (err == ESP_OK) {
+      err = nvs_commit(h);
+    }
+    nvs_close(h);
+  }
+  if (err == ESP_OK) {
+    restart_days = days;
+  }
+  return err;
+}
+
+/* a task of its own: esp_restart() waits for the Wi-Fi to leave the AP, and
+ * the esp_timer task has little stack */
+static void auto_restart_task(void *arg) {
+  int why = (intptr_t)arg;
+  wifi_config_t cfg;
+
+  // without credentials it waits for them, a restart would only disturb
+  if (why != WHY_OFFLINE || (esp_wifi_get_config(WIFI_IF_STA, &cfg) == ESP_OK &&
+                             cfg.sta.ssid[0] != '\0')) {
+    ESP_LOGW(TAG, "automatic restart: %s",
+             why == WHY_OFFLINE ? "no network" : "regular");
+    rtc.why = why;
+    if (why == WHY_OFFLINE && rtc.offline_restarts < OFFLINE_DOUBLINGS) {
+      rtc.offline_restarts++;
+    }
+    esp_restart();
+  }
+  vTaskDelete(NULL);
+}
+
+/* once a minute, in the esp_timer task */
+static void restart_check(void) {
+  static uint16_t idle = 0, offline = 0;  // minutes
+  int why = WHY_OTHER;
+
+  idle = wifi_playback_active() ? 0 : idle < UINT16_MAX ? idle + 1 : idle;
+  if (network_has_ip(netif_sta) || network_has_ip(netif_eth)) {
+    offline = 0;
+    rtc.offline_restarts = 0;
+  } else {
+    offline++;
+  }
+  if (offline >= OFFLINE_MIN << rtc.offline_restarts) {
+    offline = 0;
+    why = WHY_OFFLINE;
+  } else if (restart_days != 0 && idle >= IDLE_MIN &&
+             esp_timer_get_time() / 86400000000LL >= restart_days) {
+    why = WHY_REGULAR;
+  }
+  if (why != WHY_OTHER) {
+    xTaskCreate(auto_restart_task, "auto_restart", 3072, (void *)(intptr_t)why,
+                5, NULL);  // no memory: tried again
+  }
+}
+
 /* ---------- history ---------- */
 
 #define HISTORY 60  // minutes
@@ -112,6 +224,7 @@ static void sample(void *arg) {
   if (history_count < HISTORY) {
     history_count++;
   }
+  restart_check();
 }
 
 void ui_live_init(void) {
@@ -120,6 +233,7 @@ void ui_live_init(void) {
     return;
   }
   started = true;
+  restart_init();
 #if !CONFIG_SNAPCLIENT_SYNC_DIAG
   player_set_event_cb(on_player_event);
 #else
@@ -247,6 +361,9 @@ static esp_err_t live_handler(httpd_req_t *req) {
     put_str(&w, "ssid", ssid);
     put(&w, ",\"rssi\":%d,\"channel\":%d", ap.rssi, ap.primary);
   }
+
+  put(&w, ",\"reset\":%d,\"restart_why\":%u,\"restart_days\":%u",
+      esp_reset_reason(), boot_why, restart_days);
 
   // oldest first: [rssi, dropouts] per minute
 #if CONFIG_SNAPCLIENT_SNMP

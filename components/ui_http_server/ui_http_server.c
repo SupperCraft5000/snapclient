@@ -648,6 +648,16 @@ static esp_err_t root_post_handler(httpd_req_t *req) {
 #endif
 
 #if CONFIG_SNAPCLIENT_APP_UI
+		// regular restart: 0 (off), 7 or 30 days
+		if (strcmp(param, "restart_days") == 0) {
+			bool ok = ui_live_set_restart_days(strtol(valstr, NULL, 10)) == ESP_OK;
+			if (!ok) {
+				httpd_resp_set_status(req, "400 Bad Request");
+			}
+			httpd_resp_sendstr(req, ok ? "ok" : "error");
+			return ESP_OK;
+		}
+
 		// power saving (0/1), applied right away
 		if (strcmp(param, "power_save") == 0) {
 			bool on = strtol(valstr, NULL, 10) != 0;
