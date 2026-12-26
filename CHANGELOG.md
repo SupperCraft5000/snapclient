@@ -16,6 +16,13 @@ Changes since v0.1.0-rc2.
   erases Wi-Fi credentials, settings and the device password, keeps factory data (NVS
   namespace `factory`, e.g. a provisioned password) and restarts.
 
+### New
+
+- **App UI** (`CONFIG_SNAPCLIENT_APP_UI`, on for the Amped-ESP32-S3-Plus, off for all other boards):
+  one page for phones and desktops, in English and German, instead of the settings pages. It shows
+  the Wi-Fi signal and the dropouts of the last hour, also as JSON at `GET /api/live`. See
+  `doc/app-ui.md`.
+
 ## v0.1.0-rc2 (release candidate)
 
 Changes since v0.1.0-rc1.
