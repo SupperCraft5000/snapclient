@@ -1,3 +1,10 @@
+if(CONFIG_SNAPCLIENT_APP_UI)
+# one page instead of the settings pages
+set(PAGES html/app.html
+          html/auth.js
+          html/favicon.svg)
+set(APP_SRCS "ui_live.c")
+else()
 set(PAGES html/index.html
           html/index.js
           html/auth.js
@@ -13,6 +20,7 @@ set(PAGES html/index.html
 # the stereo pair page only when the pair is built in
 if(CONFIG_SNAPCLIENT_STEREO_PAIR)
     list(APPEND PAGES html/stereo-pair.html)
+endif()
 endif()
 
 # auth.js needs the vendored noble files (third_party/README.md) as one gzipped script. It is
@@ -64,8 +72,9 @@ idf_component_register(SRCS "ui_http_server.c"
                              "ota_validate.c"
                              "device_info.c"
                              "board_name.c"
+                             ${APP_SRCS}
                        INCLUDE_DIRS "include"
-                       REQUIRES esp_http_server web_auth settings_manager dsp_processor_settings tas5805m_settings mbedtls network_interface esp_wifi esp_timer esp_hw_support heap json app_update stereo_pair
+                       REQUIRES lightsnapcast esp_http_server web_auth settings_manager dsp_processor_settings tas5805m_settings mbedtls network_interface esp_wifi esp_timer esp_hw_support heap json app_update stereo_pair
                        PRIV_REQUIRES nvs_flash custom_board efuse spi_flash esp_psram
                        EMBED_FILES ${PAGES_GZ} ${NOBLE_GZ})
 

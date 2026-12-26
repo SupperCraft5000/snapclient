@@ -37,6 +37,9 @@
 #include "settings_manager.h"
 #include "esp_wifi.h"
 #include "web_auth.h"
+#if CONFIG_SNAPCLIENT_APP_UI
+#include "ui_live.h"
+#endif
 #include "ota_handlers.h"
 #include "esp_ota_ops.h"
 #include "ota_validate.h"
@@ -59,12 +62,16 @@ extern uint16_t connection_get_last_snapserver_port(void);
 #endif
 
 // External references to embedded files
+extern const uint8_t auth_js_start[] asm("_binary_auth_js_gz_start");
+extern const uint8_t auth_js_end[] asm("_binary_auth_js_gz_end");
+#if CONFIG_SNAPCLIENT_APP_UI
+extern const uint8_t index_html_start[] asm("_binary_app_html_gz_start");
+extern const uint8_t index_html_end[] asm("_binary_app_html_gz_end");
+#else
 extern const uint8_t index_html_start[] asm("_binary_index_html_gz_start");
 extern const uint8_t index_html_end[] asm("_binary_index_html_gz_end");
 extern const uint8_t index_js_start[] asm("_binary_index_js_gz_start");
 extern const uint8_t index_js_end[] asm("_binary_index_js_gz_end");
-extern const uint8_t auth_js_start[] asm("_binary_auth_js_gz_start");
-extern const uint8_t auth_js_end[] asm("_binary_auth_js_gz_end");
 extern const uint8_t settings_ui_js_start[] asm("_binary_settings_ui_js_gz_start");
 extern const uint8_t settings_ui_js_end[] asm("_binary_settings_ui_js_gz_end");
 extern const uint8_t styles_css_start[] asm("_binary_styles_css_gz_start");
@@ -87,6 +94,7 @@ extern const uint8_t ota_update_html_end[] asm("_binary_ota_update_html_gz_end")
 extern const uint8_t stereo_pair_html_start[] asm("_binary_stereo_pair_html_gz_start");
 extern const uint8_t stereo_pair_html_end[] asm("_binary_stereo_pair_html_gz_end");
 #endif
+#endif /* CONFIG_SNAPCLIENT_APP_UI */
 extern const uint8_t favicon_svg_start[] asm("_binary_favicon_svg_gz_start");
 extern const uint8_t favicon_svg_end[] asm("_binary_favicon_svg_gz_end");
 #if CONFIG_SNAPCLIENT_WEB_AUTH
@@ -107,8 +115,8 @@ typedef struct {
 static const embedded_file_t embedded_files[] = {
 	{"/", index_html_start, index_html_end, "text/html; charset=utf-8", false},
 	{"/index.html", index_html_start, index_html_end, "text/html; charset=utf-8", false},
+#if !CONFIG_SNAPCLIENT_APP_UI
 	{"/index.js", index_js_start, index_js_end, "application/javascript; charset=utf-8", false},
-	{"/auth.js", auth_js_start, auth_js_end, "application/javascript; charset=utf-8", false},
 	{"/settings-ui.js", settings_ui_js_start, settings_ui_js_end, "application/javascript; charset=utf-8", false},
 	{"/styles.css", styles_css_start, styles_css_end, "text/css; charset=utf-8", false},
 	{"/general-settings.html", general_settings_html_start, general_settings_html_end, "text/html; charset=utf-8", false},
@@ -122,6 +130,8 @@ static const embedded_file_t embedded_files[] = {
 #if CONFIG_SNAPCLIENT_STEREO_PAIR
 	{"/stereo-pair.html", stereo_pair_html_start, stereo_pair_html_end, "text/html; charset=utf-8", false},
 #endif
+#endif
+	{"/auth.js", auth_js_start, auth_js_end, "application/javascript; charset=utf-8", false},
 	{"/favicon.svg", favicon_svg_start, favicon_svg_end, "image/svg+xml", false},
 #if CONFIG_SNAPCLIENT_WEB_AUTH
 	{"/noble.js", noble_js_gz_start, noble_js_gz_end, "application/javascript; charset=utf-8", true},
@@ -558,6 +568,21 @@ static esp_err_t root_post_handler(httpd_req_t *req) {
 			long v = strtol(valstr, NULL, 10);
 			if (settings_set_udp_logger(v != 0) == ESP_OK) {
 				httpd_resp_set_status(req, "200 OK");
+				httpd_resp_sendstr(req, "ok");
+			} else {
+				httpd_resp_set_status(req, "500 Internal Server Error");
+				httpd_resp_sendstr(req, "error");
+			}
+			return ESP_OK;
+		}
+#endif
+
+#if CONFIG_SNAPCLIENT_APP_UI
+		// power saving (0/1), applied right away
+		if (strcmp(param, "power_save") == 0) {
+			bool on = strtol(valstr, NULL, 10) != 0;
+			if (settings_set_power_save(on) == ESP_OK) {
+				wifi_allow_power_save(on);
 				httpd_resp_sendstr(req, "ok");
 			} else {
 				httpd_resp_set_status(req, "500 Internal Server Error");
@@ -1725,9 +1750,14 @@ _Static_assert(HTTPD_SOCKETS_AVAILABLE(UI_UDP_LOGGER_SWITCH) >= 2,
 #else
 #define UI_URI_HANDLERS_PAIR 0
 #endif
+#if CONFIG_SNAPCLIENT_APP_UI
+#define UI_URI_HANDLERS_APP UI_LIVE_URI_HANDLERS
+#else
+#define UI_URI_HANDLERS_APP 0
+#endif
 #define UI_URI_HANDLERS                                                    \
 	(UI_URI_HANDLERS_BASE + UI_URI_HANDLERS_TAS5805M + UI_URI_HANDLERS_OTA + \
-	 UI_URI_HANDLERS_PAIR + WEB_AUTH_URI_HANDLERS)
+	 UI_URI_HANDLERS_PAIR + WEB_AUTH_URI_HANDLERS + UI_URI_HANDLERS_APP)
 
 /* Measured peak use of the httpd task is ~3.3 KB (all UI pages, DSP JSON,
    parameter POSTs, OTA upload). The TAS5805M handlers build cJSON trees and
@@ -1770,6 +1800,10 @@ esp_err_t start_server(const char *base_path, int port) {
 		//.user_ctx  = server_data	// Pass server data as context
 	};
 	httpd_register_uri_handler(server, &_root_get_handler);
+
+#if CONFIG_SNAPCLIENT_APP_UI
+	ui_live_register_handlers(server);
+#endif
 
 	/* login and device password (before the static file catch-all) */
 	if (web_auth_register(server) != ESP_OK) {
@@ -2003,6 +2037,10 @@ void init_http_server(void) {
 	if (server) {
 		stop_server();
 	}
+
+#if CONFIG_SNAPCLIENT_APP_UI
+	ui_live_init();
+#endif
 
 	if (start_server("/html", CONFIG_WEB_PORT) != ESP_OK) {
 		ESP_LOGE(TAG, "%s: web UI not available", __func__);

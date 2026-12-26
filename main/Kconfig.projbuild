@@ -68,6 +68,17 @@ menu "Snapclient Configuration"
 				Start the local HTTP interface for device settings. When DSP is
 				enabled, the UI also exposes DSP flow and filter configuration.
 
+		config SNAPCLIENT_APP_UI
+			bool "Single page web UI"
+			depends on SNAPCLIENT_ENABLE_WEB_UI
+			default n
+			help
+				Replaces the settings pages by one page made for phones and
+				desktops (English and German). Adds a dropout counter with the
+				Wi-Fi signal of the last hour and a power saving switch. Boards
+				with a TAS5805M get a view for the amplifier and its EQ. See
+				doc/app-ui.md.
+
 		config SNAPCLIENT_WEB_UI_STATUS
 			bool "Show runtime status in the web UI"
 			depends on SNAPCLIENT_ENABLE_WEB_UI
