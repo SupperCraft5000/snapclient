@@ -62,7 +62,8 @@ Die Ansicht „Klang“ arbeitet vor der Endstufe. Ändern beide den Bass, addie
   alle Einstellungen gehen dabei verloren.
 - **Firmware-Update** (System): die Datei mit der Endung `-ota.bin` wählen. Vor einer Datei für ein anderes
   Board wird gewarnt. Startet die neue Firmware nicht richtig, kehrt das Board zur alten zurück.
-- **Werkseinstellungen** (System): löscht alle Einstellungen, das WLAN und das Gerätepasswort.
+- **Werkseinstellungen** (System): löscht alle Einstellungen, das WLAN und das Gerätepasswort. Alte Daten
+  bleiben im Speicher noch lesbar: vor dem Weitergeben den Speicher per USB löschen.
 - **Strom sparen** (Netzwerk): ab Werk an. Aus hält Funk und Prozessor immer wach.
 
 Unter „System“ steht auch, warum das Board zuletzt gestartet ist.

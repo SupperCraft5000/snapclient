@@ -70,7 +70,8 @@ The Sound view works in the ESP32, before the amplifier. If both change the bass
 Viewing works without a login, every change needs the device password of
 [web_auth](../components/web_auth/README.md). The page asks for it with the first change and keeps the
 login until the browser tab is closed or the board restarts. System changes the password and resets the
-board to its factory settings.
+board to its factory settings. Old data stays readable in the flash after that: erase it over USB before
+you give the board away.
 
 ## Power saving
 
